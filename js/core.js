@@ -3,7 +3,12 @@
 (() => {
     const config = Object.freeze({
         name: "MSystem-M-Core",
-        version: "0.3.0",
+        version: "0.4.0",
+
+        requiredServices: Object.freeze([
+            "events"
+        ]),
+
         requiredInitializers: Object.freeze([
             "storage",
             "shell"
@@ -101,12 +106,43 @@
     }
 
     function validateStartup() {
+        for (const name of config.requiredServices) {
+            if (!services.has(name)) {
+                throw new Error(
+                    `Required service "${name}" is not registered.`
+                );
+            }
+        }
+
         for (const name of config.requiredInitializers) {
             if (!initializers.has(name)) {
                 throw new Error(
                     `Required initializer "${name}" is not registered.`
                 );
             }
+        }
+    }
+
+    function publish(type, detail = null) {
+        const events = getService("events");
+
+        if (!events) {
+            return 0;
+        }
+
+        try {
+            return events.emit(
+                type,
+                detail,
+                { source: "core" }
+            );
+        } catch (error) {
+            console.error(
+                `M-Core failed to publish "${type}".`,
+                error
+            );
+
+            return 0;
         }
     }
 
@@ -125,16 +161,48 @@
         try {
             validateStartup();
 
+            publish(
+                "core:runtime:starting",
+                {
+                    version: config.version
+                }
+            );
+
             for (const initializer of getOrderedInitializers()) {
                 activeInitializer = initializer.name;
 
+                publish(
+                    "core:initializer:starting",
+                    {
+                        name: initializer.name,
+                        priority: initializer.priority
+                    }
+                );
+
                 await initializer.initialize();
+
+                publish(
+                    "core:initializer:ready",
+                    {
+                        name: initializer.name,
+                        priority: initializer.priority
+                    }
+                );
             }
 
             runtime.status = "ready";
             runtime.readyAt = new Date();
 
             syncShellRuntime();
+
+            publish(
+                "core:runtime:ready",
+                {
+                    version: config.version,
+                    startedAt: runtime.startedAt.toISOString(),
+                    readyAt: runtime.readyAt.toISOString()
+                }
+            );
 
             console.info(
                 `${config.name} ${config.version} initialized.`
@@ -153,6 +221,14 @@
             };
 
             syncShellRuntime();
+
+            publish(
+                "core:runtime:error",
+                {
+                    initializer: runtime.error.initializer,
+                    message: runtime.error.message
+                }
+            );
 
             console.error(
                 `${config.name} failed to initialize.`,
