@@ -3,38 +3,41 @@ Core application skeleton for MSystem — a modular foundation providing shared 
 
 
 <Start>
-MSystem-M-Core
+# MSystem-M-Core
 
-MSystem-M-Core is the universal application skeleton for the MSystem modular software platform.
+Core application framework for the MSystem modular software platform.
 
-It provides the shared foundation that future MSystem modules and products can plug into without rebuilding the same core systems for every application.
+MSystem-M-Core provides the shared application architecture used by MSystem modules and products. Its purpose is to provide stable, reusable infrastructure without embedding industry-specific business logic into the core framework.
 
-Purpose
+## Purpose
 
-M-Core is designed to handle the systems that nearly every MSystem product will need, including:
+M-Core provides common application services that would otherwise need to be rebuilt across individual MSystem products.
 
-Application structure
-Navigation
-User accounts and profiles
-Roles and permissions
-Data storage and validation
-Settings
-Feature toggles
-Shared UI components
-Module registration
-Module-to-module communication
-PWA support
-Security foundations
-Notifications
-Activity logging
-MSystem Architecture
+Its responsibilities include:
 
-MSystem is built around a modular structure:
+* Application initialization
+* Application shell and navigation
+* Data storage and validation
+* User and profile foundations
+* Roles and permissions
+* Settings and feature controls
+* Shared UI infrastructure
+* Module registration and lifecycle management
+* Standardized module communication
+* Notifications
+* Activity and audit foundations
+* Security infrastructure
+* Progressive Web App support
 
+## Architecture
+
+MSystem is organized around a shared core and independent functional modules.
+
+```text
 MSystem
 │
 ├── M-Core
-│   └── Universal application skeleton
+│   └── Shared application framework
 │
 ├── M-People
 │   └── People, clients, employees, customers and organizations
@@ -44,23 +47,96 @@ MSystem
 │
 └── M-Flow
     └── Scheduling, jobs, projects, tasks and time tracking
+```
 
-M-Core acts as the central framework that allows these modules to communicate through standardized interfaces rather than directly depending on each other's internal code.
+M-Core provides the infrastructure required to load and coordinate modules while keeping their internal implementations independent.
 
-Core Principle
+Modules should communicate through defined interfaces, shared services, or application events rather than directly modifying another module's internal state.
 
-M-Core should remain as industry-neutral as possible.
+## Core Boundary
 
-It should provide the structure and shared services needed to build applications without containing business-specific functionality such as payroll, appointments, invoices, employees, or customers.
+M-Core is intentionally industry-neutral.
 
-Those features belong inside MSystem modules.
+Business-specific concepts do not belong in the core framework.
 
-Current Status
+Examples include:
 
-Early architecture and development phase.
+* Employees
+* Customers
+* Clients
+* Payroll
+* Invoices
+* Budgets
+* Appointments
+* Jobs
+* Projects
 
-The initial goal is to create a stable reusable application skeleton before expanding the MSystem module ecosystem.
+These responsibilities belong to MSystem modules or individual products built on the platform.
 
-Repository
+M-Core should provide the infrastructure those systems depend on without implementing the business systems themselves.
+
+## Repository Structure
+
+```text
+MSystem-M-Core/
+├── index.html
+├── css/
+│   └── core.css
+├── js/
+│   └── core.js
+├── assets/
+│   ├── icons/
+│   └── images/
+├── modules/
+├── .gitignore
+└── README.md
+```
+
+The repository structure will expand only as new architectural requirements justify additional separation.
+
+## Development Principles
+
+MSystem-M-Core is being developed from the ground up as an independent framework.
+
+Development follows several core principles:
+
+* Keep the core independent of product-specific business logic.
+* Prefer simple implementations until additional abstraction is justified.
+* Keep module boundaries explicit.
+* Use standardized interfaces for cross-module communication.
+* Keep shared services predictable and reusable.
+* Handle failure states explicitly.
+* Maintain consistent naming and project conventions.
+* Avoid unnecessary dependencies.
+* Keep architecture understandable to developers unfamiliar with the project.
+
+## Current Development Phase
+
+### P0.0 — Repository/Foundation
+
+The initial repository foundation establishes:
+
+* Base project structure
+* Application HTML entry point
+* Core stylesheet
+* JavaScript application entry point
+* Initial `MCore` runtime object
+* Application startup state
+* Repository ignore rules
+* Project architecture documentation
+
+The framework currently provides only the minimum infrastructure required to initialize M-Core.
+
+Additional systems will be introduced incrementally as development progresses.
+
+## Next Phase
+
+### P0.1 — Application Shell
+
+The next development phase will establish the reusable application shell, including the initial view and navigation architecture.
+
+## Status
+
+Early development.
 
 This repository contains the private development source for MSystem-M-Core.

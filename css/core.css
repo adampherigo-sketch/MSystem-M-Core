@@ -1,0 +1,145 @@
+:root {
+    --color-background: #f4f5f7;
+    --color-surface: #ffffff;
+    --color-text: #1f2933;
+    --color-text-muted: #667085;
+    --color-border: #d9dee5;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+
+    --content-width: 1200px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+
+    font-family:
+        Inter,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+    background: var(--color-background);
+    color: var(--color-text);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+#mcore-app {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+}
+
+.app-header {
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.app-brand {
+    display: flex;
+    width: min(100%, var(--content-width));
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.app-brand h1 {
+    margin: 0;
+
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.app-brand__module {
+    padding: 0.25rem 0.5rem;
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.app-navigation:empty {
+    display: none;
+}
+
+.app-main {
+    flex: 1;
+    width: 100%;
+    padding: 2rem 1.5rem;
+}
+
+.app-view {
+    width: min(100%, var(--content-width));
+    margin: 0 auto;
+}
+
+.startup-panel {
+    max-width: 560px;
+    margin: 4rem auto;
+    padding: 2rem;
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+
+    background: var(--color-surface);
+    text-align: center;
+}
+
+.startup-panel h2 {
+    margin: 0 0 0.75rem;
+
+    font-size: 1.5rem;
+}
+
+.startup-panel p {
+    margin: 0;
+
+    line-height: 1.6;
+}
+
+.startup-status {
+    margin-top: 1.5rem !important;
+
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+}
+
+@media (max-width: 768px) {
+    .app-brand {
+        padding-inline: 1rem;
+    }
+
+    .app-main {
+        padding: 1.5rem 1rem;
+    }
+
+    .startup-panel {
+        margin: 2rem auto;
+        padding: 1.5rem;
+    }
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+        name="description"
+        content="MSystem-M-Core modular application framework"
+    >
+
+    <title>MSystem-M-Core</title>
+
+    <link rel="stylesheet" href="./css/core.css">
+</head>
+
+<body>
+    <div id="mcore-app">
+        <header class="app-header">
+            <div class="app-brand">
+                <h1>MSystem</h1>
+                <span class="app-brand__module">M-Core</span>
+            </div>
+        </header>
+
+        <nav
+            id="mcore-navigation"
+            class="app-navigation"
+            aria-label="Application navigation"
+        ></nav>
+
+        <main class="app-main">
+            <div id="mcore-view" class="app-view">
+                <section class="startup-panel">
+                    <h2>MSystem-M-Core</h2>
+
+                    <p>
+                        Universal application framework initialized.
+                    </p>
+
+                    <p id="mcore-status" class="startup-status">
+                        Starting M-Core...
+                    </p>
+                </section>
+            </div>
+        </main>
+
+        <div id="mcore-overlay-root"></div>
+        <div id="mcore-notification-root"></div>
+    </div>
+
+    <script src="./js/core.js"></script>
+</body>
+</html>
