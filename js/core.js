@@ -3,7 +3,7 @@
 (() => {
     const config = Object.freeze({
         name: "MSystem-M-Core",
-        version: "0.5.0",
+        version: "0.6.0",
 
         requiredServices: Object.freeze([
             "events",

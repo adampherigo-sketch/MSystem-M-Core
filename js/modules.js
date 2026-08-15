@@ -8,6 +8,7 @@
     }
 
     const MODULE_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
+    const VIEW_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
     const VERSION_PATTERN =
         /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
@@ -65,6 +66,17 @@
         }
     }
 
+    function validateViewId(id) {
+        if (
+            typeof id !== "string" ||
+            !VIEW_ID_PATTERN.test(id)
+        ) {
+            throw new TypeError(
+                `Invalid module view id: "${id}".`
+            );
+        }
+    }
+
     function validateVersion(version) {
         if (
             typeof version !== "string" ||
@@ -96,6 +108,78 @@
         return normalized;
     }
 
+    function normalizeViews(views = []) {
+        if (!Array.isArray(views)) {
+            throw new TypeError(
+                "Module views must be an array."
+            );
+        }
+
+        const normalized = [];
+        const ids = new Set();
+
+        for (const view of views) {
+            if (
+                !view ||
+                typeof view !== "object" ||
+                Array.isArray(view)
+            ) {
+                throw new TypeError(
+                    "Module view definitions must be objects."
+                );
+            }
+
+            const {
+                id,
+                label,
+                order = 100,
+                render
+            } = view;
+
+            validateViewId(id);
+
+            if (ids.has(id)) {
+                throw new Error(
+                    `Duplicate module view id: "${id}".`
+                );
+            }
+
+            if (
+                typeof label !== "string" ||
+                !label.trim()
+            ) {
+                throw new TypeError(
+                    `Module view "${id}" requires a label.`
+                );
+            }
+
+            if (!Number.isInteger(order)) {
+                throw new TypeError(
+                    `Module view "${id}" requires an integer order.`
+                );
+            }
+
+            if (typeof render !== "function") {
+                throw new TypeError(
+                    `Module view "${id}" requires a render function.`
+                );
+            }
+
+            ids.add(id);
+
+            normalized.push(
+                Object.freeze({
+                    id,
+                    label: label.trim(),
+                    order,
+                    render
+                })
+            );
+        }
+
+        return normalized;
+    }
+
     function normalizeDefinition(definition) {
         if (
             !definition ||
@@ -113,6 +197,7 @@
             version,
             description = "",
             dependencies = [],
+            views = [],
             enabledByDefault = false,
             initialize,
             dispose = null
@@ -121,7 +206,10 @@
         validateModuleId(id);
         validateVersion(version);
 
-        if (typeof name !== "string" || !name.trim()) {
+        if (
+            typeof name !== "string" ||
+            !name.trim()
+        ) {
             throw new TypeError(
                 `Module "${id}" requires a name.`
             );
@@ -168,8 +256,12 @@
             name: name.trim(),
             version,
             description: description.trim(),
-            dependencies:
-                Object.freeze(normalizedDependencies),
+            dependencies: Object.freeze(
+                normalizedDependencies
+            ),
+            views: Object.freeze(
+                normalizeViews(views)
+            ),
             enabledByDefault,
             initialize,
             dispose
@@ -195,10 +287,23 @@
             id: record.definition.id,
             name: record.definition.name,
             version: record.definition.version,
-            description: record.definition.description,
+            description:
+                record.definition.description,
+
             dependencies: Object.freeze([
                 ...record.definition.dependencies
             ]),
+
+            views: Object.freeze(
+                record.definition.views.map(
+                    view => Object.freeze({
+                        id: view.id,
+                        label: view.label,
+                        order: view.order
+                    })
+                )
+            ),
+
             enabled: record.enabled,
             status: record.status,
             error: record.error
@@ -225,7 +330,10 @@
 
         const preferences = {};
 
-        for (const [id, enabled] of Object.entries(stored)) {
+        for (
+            const [id, enabled]
+            of Object.entries(stored)
+        ) {
             if (
                 MODULE_ID_PATTERN.test(id) &&
                 typeof enabled === "boolean"
@@ -288,7 +396,10 @@
         function visit(record) {
             const id = record.definition.id;
 
-            if (!record.enabled || visited.has(id)) {
+            if (
+                !record.enabled ||
+                visited.has(id)
+            ) {
                 return;
             }
 
@@ -404,6 +515,7 @@
                 dependency.status !== "ready"
             ) {
                 record.status = "error";
+
                 record.error =
                     `Dependency "${dependencyId}" is not ready.`;
 
@@ -426,7 +538,8 @@
             "core:module:initializing",
             {
                 id: record.definition.id,
-                version: record.definition.version
+                version:
+                    record.definition.version
             }
         );
 
@@ -454,6 +567,7 @@
             return true;
         } catch (error) {
             record.status = "error";
+
             record.error =
                 error instanceof Error
                     ? error.message
@@ -555,10 +669,12 @@
             }
 
             if (dependency.status !== "ready") {
-                const dependencyReady =
-                    await initializeRecord(dependency);
+                const ready =
+                    await initializeRecord(
+                        dependency
+                    );
 
-                if (!dependencyReady) {
+                if (!ready) {
                     throw new Error(
                         `Module "${id}" cannot start because dependency "${dependencyId}" is unavailable.`
                     );
@@ -600,7 +716,9 @@
         for (const candidate of records.values()) {
             if (
                 candidate.enabled &&
-                candidate.definition.dependencies.includes(id)
+                candidate.definition.dependencies.includes(
+                    id
+                )
             ) {
                 dependents.push(
                     candidate.definition.id
@@ -644,9 +762,9 @@
     }
 
     function get(id) {
-        const record = requireRecord(id);
-
-        return getPublicModule(record);
+        return getPublicModule(
+            requireRecord(id)
+        );
     }
 
     function list() {
@@ -658,6 +776,51 @@
                         second.name
                     )
             );
+    }
+
+    function getViews() {
+        const views = [];
+
+        for (const record of records.values()) {
+            if (
+                !record.enabled ||
+                record.status !== "ready"
+            ) {
+                continue;
+            }
+
+            for (
+                const view
+                of record.definition.views
+            ) {
+                views.push(
+                    Object.freeze({
+                        id:
+                            `${record.definition.id}/${view.id}`,
+
+                        moduleId:
+                            record.definition.id,
+
+                        label: view.label,
+                        order: view.order,
+
+                        render() {
+                            return view.render(
+                                record.context
+                            );
+                        }
+                    })
+                );
+            }
+        }
+
+        return views.sort(
+            (first, second) =>
+                first.order - second.order ||
+                first.label.localeCompare(
+                    second.label
+                )
+        );
     }
 
     function getMetadata() {
@@ -693,7 +856,10 @@
     }
 
     async function initialize() {
-        if (state.initialized || state.initializing) {
+        if (
+            state.initialized ||
+            state.initializing
+        ) {
             return;
         }
 
@@ -727,6 +893,7 @@
         has,
         get,
         list,
+        getViews,
         getMetadata
     });
 

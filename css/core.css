@@ -366,16 +366,25 @@ a {
     }
 
     .app-bottom-navigation .nav-list {
-        display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: 1fr;
-        gap: 0.375rem;
+    display: flex;
+    gap: 0.375rem;
+    overflow-x: auto;
+
+    scrollbar-width: none;
+    }
+
+    .app-bottom-navigation .nav-list::-webkit-scrollbar {
+    display: none;
+    }
+
+    .app-bottom-navigation .nav-list > li {
+    flex: 1 0 auto;
     }
 
     .app-bottom-navigation .nav-link {
-        justify-content: center;
-
-        text-align: center;
+    justify-content: center;
+    white-space: nowrap;
+    text-align: center;
     }
 
     .system-list__row {

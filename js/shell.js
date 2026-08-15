@@ -7,6 +7,9 @@
         throw new Error("M-Core runtime is unavailable.");
     }
 
+    const VIEW_ROUTE_PATTERN =
+        /^[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)?$/;
+
     const views = new Map();
 
     const elements = {
@@ -18,22 +21,35 @@
     };
 
     let activeViewId = null;
+    let initialized = false;
 
-    function registerView({
+    function validateView({
         id,
         label,
-        order = 0,
+        order,
         render
     }) {
-        if (!id || !/^[a-z][a-z0-9-]*$/.test(id)) {
+        if (
+            typeof id !== "string" ||
+            !VIEW_ROUTE_PATTERN.test(id)
+        ) {
             throw new TypeError(
                 `Invalid view id: "${id}".`
             );
         }
 
-        if (!label || typeof label !== "string") {
+        if (
+            typeof label !== "string" ||
+            !label.trim()
+        ) {
             throw new TypeError(
                 `View "${id}" requires a label.`
+            );
+        }
+
+        if (!Number.isInteger(order)) {
+            throw new TypeError(
+                `View "${id}" requires an integer order.`
             );
         }
 
@@ -42,6 +58,22 @@
                 `View "${id}" requires a render function.`
             );
         }
+    }
+
+    function addView({
+        id,
+        label,
+        order = 0,
+        render,
+        source = "core",
+        moduleId = null
+    }) {
+        validateView({
+            id,
+            label,
+            order,
+            render
+        });
 
         if (views.has(id)) {
             throw new Error(
@@ -49,30 +81,53 @@
             );
         }
 
-        views.set(id, {
+        views.set(
             id,
-            label,
-            order,
-            render
+            Object.freeze({
+                id,
+                label: label.trim(),
+                order,
+                render,
+                source,
+                moduleId
+            })
+        );
+    }
+
+    function registerView(definition) {
+        addView({
+            ...definition,
+            source: "core"
         });
+
+        if (initialized) {
+            renderNavigation();
+            resolveRoute();
+        }
     }
 
     function getOrderedViews() {
         return [...views.values()].sort(
             (first, second) =>
                 first.order - second.order ||
-                first.label.localeCompare(second.label)
+                first.label.localeCompare(
+                    second.label
+                )
         );
     }
 
     function createNavigation() {
-        const list = document.createElement("ul");
+        const list =
+            document.createElement("ul");
 
         list.className = "nav-list";
 
         for (const view of getOrderedViews()) {
-            const item = document.createElement("li");
-            const link = document.createElement("a");
+            const item =
+                document.createElement("li");
+
+            const link =
+                document.createElement("a");
 
             link.className = "nav-link";
             link.href = `#${view.id}`;
@@ -94,15 +149,21 @@
         elements.mobileNavigation.replaceChildren(
             createNavigation()
         );
+
+        updateNavigation(activeViewId);
     }
 
     function updateNavigation(viewId) {
-        const links = document.querySelectorAll(
-            "[data-view-id]"
-        );
+        const links =
+            document.querySelectorAll(
+                "[data-view-id]"
+            );
 
         for (const link of links) {
-            if (link.dataset.viewId === viewId) {
+            if (
+                viewId &&
+                link.dataset.viewId === viewId
+            ) {
                 link.setAttribute(
                     "aria-current",
                     "page"
@@ -113,6 +174,84 @@
                 );
             }
         }
+    }
+
+    function syncModuleViews() {
+        for (
+            const [id, view]
+            of [...views.entries()]
+        ) {
+            if (view.source === "module") {
+                views.delete(id);
+            }
+        }
+
+        const modules =
+            MCore.services.get("modules");
+
+        if (!modules) {
+            return;
+        }
+
+        for (const view of modules.getViews()) {
+            addView({
+                id: view.id,
+                label: view.label,
+                order: view.order,
+                render: view.render,
+                source: "module",
+                moduleId: view.moduleId
+            });
+        }
+    }
+
+    function handleModuleChange() {
+        const previousView =
+            activeViewId;
+
+        syncModuleViews();
+        renderNavigation();
+
+        if (
+            previousView &&
+            !views.has(previousView)
+        ) {
+            const defaultView =
+                getDefaultView();
+
+            if (defaultView) {
+                window.location.hash =
+                    defaultView;
+            }
+
+            return;
+        }
+
+        resolveRoute();
+    }
+
+    function bindModuleEvents() {
+        const events =
+            MCore.services.get("events");
+
+        if (!events) {
+            return;
+        }
+
+        events.on(
+            "core:module:ready",
+            handleModuleChange
+        );
+
+        events.on(
+            "core:module:disabled",
+            handleModuleChange
+        );
+
+        events.on(
+            "core:module:error",
+            handleModuleChange
+        );
     }
 
     function getRequestedView() {
@@ -140,7 +279,9 @@
             );
         }
 
-        elements.view.replaceChildren(content);
+        elements.view.replaceChildren(
+            content
+        );
 
         activeViewId = view.id;
 
@@ -155,7 +296,8 @@
     }
 
     function resolveRoute() {
-        const requestedView = getRequestedView();
+        const requestedView =
+            getRequestedView();
 
         if (
             requestedView &&
@@ -164,7 +306,8 @@
             return;
         }
 
-        const defaultView = getDefaultView();
+        const defaultView =
+            getDefaultView();
 
         if (!defaultView) {
             throw new Error(
@@ -176,7 +319,9 @@
             window.location.hash !==
             `#${defaultView}`
         ) {
-            window.location.hash = defaultView;
+            window.location.hash =
+                defaultView;
+
             return;
         }
 
@@ -255,7 +400,8 @@
         panel.className = "panel";
         body.className = "panel__body";
 
-        title.className = "panel__title";
+        title.className =
+            "panel__title";
 
         title.textContent =
             "Application shell online";
@@ -307,13 +453,15 @@
         body.className = "panel__body";
         list.className = "system-list";
 
-        const startedAt = runtime.startedAt
-            ? runtime.startedAt.toLocaleString()
-            : "Unavailable";
+        const startedAt =
+            runtime.startedAt
+                ? runtime.startedAt.toLocaleString()
+                : "Unavailable";
 
-        const readyAt = runtime.readyAt
-            ? runtime.readyAt.toLocaleString()
-            : "Unavailable";
+        const readyAt =
+            runtime.readyAt
+                ? runtime.readyAt.toLocaleString()
+                : "Unavailable";
 
         const details = [
             ["Application", MCore.name],
@@ -323,7 +471,10 @@
             ["Ready", readyAt]
         ];
 
-        for (const [label, value] of details) {
+        for (
+            const [label, value]
+            of details
+        ) {
             const row =
                 document.createElement("div");
 
@@ -435,8 +586,13 @@
     function initialize() {
         cacheElements();
         registerCoreViews();
+        syncModuleViews();
         renderNavigation();
         syncRuntime();
+        bindModuleEvents();
+
+        initialized = true;
+
         resolveRoute();
 
         window.addEventListener(
@@ -455,7 +611,7 @@
         return true;
     }
 
-    const shell = {
+    const shell = Object.freeze({
         initialize,
         registerView,
         syncRuntime,
@@ -464,7 +620,7 @@
         getActiveView() {
             return activeViewId;
         }
-    };
+    });
 
     MCore.services.register(
         "shell",
