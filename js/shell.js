@@ -17,13 +17,24 @@
         status: null
     };
 
-    function registerView({ id, label, order = 0, render }) {
+    let activeViewId = null;
+
+    function registerView({
+        id,
+        label,
+        order = 0,
+        render
+    }) {
         if (!id || !/^[a-z][a-z0-9-]*$/.test(id)) {
-            throw new TypeError(`Invalid view id: "${id}".`);
+            throw new TypeError(
+                `Invalid view id: "${id}".`
+            );
         }
 
         if (!label || typeof label !== "string") {
-            throw new TypeError(`View "${id}" requires a label.`);
+            throw new TypeError(
+                `View "${id}" requires a label.`
+            );
         }
 
         if (typeof render !== "function") {
@@ -33,7 +44,9 @@
         }
 
         if (views.has(id)) {
-            throw new Error(`View "${id}" is already registered.`);
+            throw new Error(
+                `View "${id}" is already registered.`
+            );
         }
 
         views.set(id, {
@@ -46,12 +59,15 @@
 
     function getOrderedViews() {
         return [...views.values()].sort(
-            (first, second) => first.order - second.order
+            (first, second) =>
+                first.order - second.order ||
+                first.label.localeCompare(second.label)
         );
     }
 
     function createNavigation() {
         const list = document.createElement("ul");
+
         list.className = "nav-list";
 
         for (const view of getOrderedViews()) {
@@ -80,22 +96,29 @@
         );
     }
 
-    function updateNavigation(activeViewId) {
+    function updateNavigation(viewId) {
         const links = document.querySelectorAll(
             "[data-view-id]"
         );
 
         for (const link of links) {
-            if (link.dataset.viewId === activeViewId) {
-                link.setAttribute("aria-current", "page");
+            if (link.dataset.viewId === viewId) {
+                link.setAttribute(
+                    "aria-current",
+                    "page"
+                );
             } else {
-                link.removeAttribute("aria-current");
+                link.removeAttribute(
+                    "aria-current"
+                );
             }
         }
     }
 
     function getRequestedView() {
-        return window.location.hash.slice(1).trim();
+        return window.location.hash
+            .slice(1)
+            .trim();
     }
 
     function getDefaultView() {
@@ -119,11 +142,12 @@
 
         elements.view.replaceChildren(content);
 
-        MCore.state.activeView = view.id;
+        activeViewId = view.id;
 
         updateNavigation(view.id);
 
-        document.title = `${view.label} | ${MCore.name}`;
+        document.title =
+            `${view.label} | ${MCore.name}`;
 
         elements.view.focus();
 
@@ -133,17 +157,25 @@
     function resolveRoute() {
         const requestedView = getRequestedView();
 
-        if (requestedView && renderView(requestedView)) {
+        if (
+            requestedView &&
+            renderView(requestedView)
+        ) {
             return;
         }
 
         const defaultView = getDefaultView();
 
         if (!defaultView) {
-            throw new Error("No application views are registered.");
+            throw new Error(
+                "No application views are registered."
+            );
         }
 
-        if (window.location.hash !== `#${defaultView}`) {
+        if (
+            window.location.hash !==
+            `#${defaultView}`
+        ) {
             window.location.hash = defaultView;
             return;
         }
@@ -151,21 +183,39 @@
         renderView(defaultView);
     }
 
-    function createPageHeader(eyebrow, title, description) {
-        const header = document.createElement("header");
-        const eyebrowElement = document.createElement("p");
-        const titleElement = document.createElement("h2");
-        const descriptionElement = document.createElement("p");
+    function createPageHeader(
+        eyebrow,
+        title,
+        description
+    ) {
+        const header =
+            document.createElement("header");
+
+        const eyebrowElement =
+            document.createElement("p");
+
+        const titleElement =
+            document.createElement("h2");
+
+        const descriptionElement =
+            document.createElement("p");
 
         header.className = "page-header";
 
-        eyebrowElement.className = "page-header__eyebrow";
-        eyebrowElement.textContent = eyebrow;
+        eyebrowElement.className =
+            "page-header__eyebrow";
 
-        titleElement.textContent = title;
+        eyebrowElement.textContent =
+            eyebrow;
 
-        descriptionElement.className = "page-header__description";
-        descriptionElement.textContent = description;
+        titleElement.textContent =
+            title;
+
+        descriptionElement.className =
+            "page-header__description";
+
+        descriptionElement.textContent =
+            description;
 
         header.append(
             eyebrowElement,
@@ -177,11 +227,20 @@
     }
 
     function createOverviewView() {
-        const page = document.createElement("section");
-        const panel = document.createElement("div");
-        const body = document.createElement("div");
-        const title = document.createElement("h3");
-        const description = document.createElement("p");
+        const page =
+            document.createElement("section");
+
+        const panel =
+            document.createElement("div");
+
+        const body =
+            document.createElement("div");
+
+        const title =
+            document.createElement("h3");
+
+        const description =
+            document.createElement("p");
 
         page.className = "page";
 
@@ -197,13 +256,21 @@
         body.className = "panel__body";
 
         title.className = "panel__title";
-        title.textContent = "Application shell online";
 
-        description.className = "panel__description";
+        title.textContent =
+            "Application shell online";
+
+        description.className =
+            "panel__description";
+
         description.textContent =
             "The core header, navigation, view system, content container and responsive layout are active.";
 
-        body.append(title, description);
+        body.append(
+            title,
+            description
+        );
+
         panel.append(body);
         page.append(panel);
 
@@ -211,10 +278,20 @@
     }
 
     function createSystemView() {
-        const page = document.createElement("section");
-        const panel = document.createElement("div");
-        const body = document.createElement("div");
-        const list = document.createElement("dl");
+        const page =
+            document.createElement("section");
+
+        const panel =
+            document.createElement("div");
+
+        const body =
+            document.createElement("div");
+
+        const list =
+            document.createElement("dl");
+
+        const runtime =
+            MCore.getRuntime();
 
         page.className = "page";
 
@@ -230,28 +307,43 @@
         body.className = "panel__body";
         list.className = "system-list";
 
-        const startedAt = MCore.state.startedAt
-            ? MCore.state.startedAt.toLocaleString()
+        const startedAt = runtime.startedAt
+            ? runtime.startedAt.toLocaleString()
+            : "Unavailable";
+
+        const readyAt = runtime.readyAt
+            ? runtime.readyAt.toLocaleString()
             : "Unavailable";
 
         const details = [
             ["Application", MCore.name],
             ["Version", MCore.version],
-            ["Status", MCore.state.status],
-            ["Started", startedAt]
+            ["Status", runtime.status],
+            ["Started", startedAt],
+            ["Ready", readyAt]
         ];
 
         for (const [label, value] of details) {
-            const row = document.createElement("div");
-            const term = document.createElement("dt");
-            const definition = document.createElement("dd");
+            const row =
+                document.createElement("div");
 
-            row.className = "system-list__row";
+            const term =
+                document.createElement("dt");
+
+            const definition =
+                document.createElement("dd");
+
+            row.className =
+                "system-list__row";
 
             term.textContent = label;
             definition.textContent = value;
 
-            row.append(term, definition);
+            row.append(
+                term,
+                definition
+            );
+
             list.append(row);
         }
 
@@ -279,19 +371,35 @@
     }
 
     function cacheElements() {
-        elements.view = document.querySelector("#mcore-view");
-        elements.desktopNavigation =
-            document.querySelector("#mcore-navigation");
-        elements.mobileNavigation =
-            document.querySelector("#mcore-bottom-navigation");
-        elements.version =
-            document.querySelector("#mcore-version");
-        elements.status =
-            document.querySelector("#mcore-runtime-status");
+        elements.view =
+            document.querySelector(
+                "#mcore-view"
+            );
 
-        const missingElement = Object.entries(elements).find(
-            ([, element]) => !element
-        );
+        elements.desktopNavigation =
+            document.querySelector(
+                "#mcore-navigation"
+            );
+
+        elements.mobileNavigation =
+            document.querySelector(
+                "#mcore-bottom-navigation"
+            );
+
+        elements.version =
+            document.querySelector(
+                "#mcore-version"
+            );
+
+        elements.status =
+            document.querySelector(
+                "#mcore-runtime-status"
+            );
+
+        const missingElement =
+            Object.entries(elements).find(
+                ([, element]) => !element
+            );
 
         if (missingElement) {
             throw new Error(
@@ -301,17 +409,27 @@
     }
 
     function syncRuntime() {
-        if (!elements.version || !elements.status) {
+        if (
+            !elements.version ||
+            !elements.status
+        ) {
             return;
         }
 
-        elements.version.textContent = `v${MCore.version}`;
+        const runtime =
+            MCore.getRuntime();
+
+        elements.version.textContent =
+            `v${MCore.version}`;
 
         elements.status.textContent =
-            MCore.state.status.charAt(0).toUpperCase() +
-            MCore.state.status.slice(1);
+            runtime.status
+                .charAt(0)
+                .toUpperCase() +
+            runtime.status.slice(1);
 
-        elements.status.dataset.status = MCore.state.status;
+        elements.status.dataset.status =
+            runtime.status;
     }
 
     function initialize() {
@@ -327,22 +445,35 @@
         );
     }
 
-    MCore.shell = {
+    function navigate(viewId) {
+        if (!views.has(viewId)) {
+            return false;
+        }
+
+        window.location.hash = viewId;
+
+        return true;
+    }
+
+    const shell = {
         initialize,
         registerView,
         syncRuntime,
-
-        navigate(viewId) {
-            if (!views.has(viewId)) {
-                return false;
-            }
-
-            window.location.hash = viewId;
-            return true;
-        },
+        navigate,
 
         getActiveView() {
-            return MCore.state.activeView;
+            return activeViewId;
         }
     };
+
+    MCore.services.register(
+        "shell",
+        shell
+    );
+
+    MCore.registerInitializer({
+        name: "shell",
+        priority: 100,
+        initialize
+    });
 })();

@@ -1,56 +1,229 @@
 "use strict";
 
 (() => {
-    const state = {
+    const config = Object.freeze({
+        name: "MSystem-M-Core",
+        version: "0.2.0",
+        requiredInitializers: Object.freeze([
+            "shell"
+        ])
+    });
+
+    const runtime = {
         status: "idle",
         startedAt: null,
-        activeView: null
+        readyAt: null,
+        error: null
     };
 
-    const MCore = {
-        name: "MSystem-M-Core",
-        version: "0.1.0",
-        state,
+    const services = new Map();
+    const initializers = new Map();
 
-        start() {
-            if (state.status !== "idle") {
-                return;
-            }
+    let startPromise = null;
 
-            state.status = "starting";
-            state.startedAt = new Date();
+    function registerService(name, service) {
+        if (!name || typeof name !== "string") {
+            throw new TypeError(
+                "Service registration requires a valid name."
+            );
+        }
 
-            try {
-                if (!MCore.shell?.initialize) {
-                    throw new Error("Application shell is unavailable.");
-                }
+        if (!service) {
+            throw new TypeError(
+                `Service "${name}" requires an implementation.`
+            );
+        }
 
-                MCore.shell.initialize();
+        if (services.has(name)) {
+            throw new Error(
+                `Service "${name}" is already registered.`
+            );
+        }
 
-                state.status = "ready";
-                MCore.shell.syncRuntime();
+        services.set(name, service);
 
-                console.info(
-                    `${MCore.name} ${MCore.version} initialized.`
-                );
-            } catch (error) {
-                state.status = "error";
+        return service;
+    }
 
-                MCore.shell?.syncRuntime?.();
+    function getService(name) {
+        return services.get(name) ?? null;
+    }
 
-                console.error(
-                    `${MCore.name} failed to initialize.`,
-                    error
+    function registerInitializer({
+        name,
+        priority = 100,
+        initialize
+    }) {
+        if (runtime.status !== "idle") {
+            throw new Error(
+                "Initializers cannot be registered after startup begins."
+            );
+        }
+
+        if (!name || typeof name !== "string") {
+            throw new TypeError(
+                "Initializer registration requires a valid name."
+            );
+        }
+
+        if (!Number.isInteger(priority)) {
+            throw new TypeError(
+                `Initializer "${name}" requires an integer priority.`
+            );
+        }
+
+        if (typeof initialize !== "function") {
+            throw new TypeError(
+                `Initializer "${name}" requires an initialize function.`
+            );
+        }
+
+        if (initializers.has(name)) {
+            throw new Error(
+                `Initializer "${name}" is already registered.`
+            );
+        }
+
+        initializers.set(name, {
+            name,
+            priority,
+            initialize
+        });
+    }
+
+    function getOrderedInitializers() {
+        return [...initializers.values()].sort(
+            (first, second) =>
+                first.priority - second.priority ||
+                first.name.localeCompare(second.name)
+        );
+    }
+
+    function validateStartup() {
+        for (const name of config.requiredInitializers) {
+            if (!initializers.has(name)) {
+                throw new Error(
+                    `Required initializer "${name}" is not registered.`
                 );
             }
         }
+    }
+
+    function syncShellRuntime() {
+        getService("shell")?.syncRuntime?.();
+    }
+
+    async function boot() {
+        runtime.status = "starting";
+        runtime.startedAt = new Date();
+        runtime.readyAt = null;
+        runtime.error = null;
+
+        let activeInitializer = null;
+
+        try {
+            validateStartup();
+
+            for (const initializer of getOrderedInitializers()) {
+                activeInitializer = initializer.name;
+
+                await initializer.initialize();
+            }
+
+            runtime.status = "ready";
+            runtime.readyAt = new Date();
+
+            syncShellRuntime();
+
+            console.info(
+                `${config.name} ${config.version} initialized.`
+            );
+
+            return true;
+        } catch (error) {
+            runtime.status = "error";
+
+            runtime.error = {
+                initializer: activeInitializer,
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : String(error)
+            };
+
+            syncShellRuntime();
+
+            console.error(
+                `${config.name} failed to initialize.`,
+                error
+            );
+
+            return false;
+        }
+    }
+
+    function start() {
+        if (!startPromise) {
+            startPromise = boot();
+        }
+
+        return startPromise;
+    }
+
+    function getRuntime() {
+        return Object.freeze({
+            status: runtime.status,
+
+            startedAt: runtime.startedAt
+                ? new Date(runtime.startedAt)
+                : null,
+
+            readyAt: runtime.readyAt
+                ? new Date(runtime.readyAt)
+                : null,
+
+            error: runtime.error
+                ? Object.freeze({ ...runtime.error })
+                : null
+        });
+    }
+
+    const MCore = {
+        config,
+
+        get name() {
+            return config.name;
+        },
+
+        get version() {
+            return config.version;
+        },
+
+        start,
+        getRuntime,
+        registerInitializer,
+
+        services: Object.freeze({
+            register: registerService,
+            get: getService,
+
+            has(name) {
+                return services.has(name);
+            },
+
+            list() {
+                return [...services.keys()];
+            }
+        })
     };
 
     window.MCore = MCore;
 
     document.addEventListener(
         "DOMContentLoaded",
-        () => MCore.start(),
+        () => {
+            void MCore.start();
+        },
         { once: true }
     );
 })();
