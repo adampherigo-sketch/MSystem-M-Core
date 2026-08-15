@@ -14,40 +14,58 @@
 </head>
 
 <body>
-    <div id="mcore-app">
+    <div id="mcore-app" class="app-shell">
         <header class="app-header">
-            <div class="app-brand">
-                <h1>MSystem</h1>
-                <span class="app-brand__module">M-Core</span>
+            <div class="app-header__inner">
+                <a class="app-brand" href="#overview">
+                    <span class="app-brand__name">MSystem</span>
+                    <span class="app-brand__module">M-Core</span>
+                </a>
+
+                <div class="app-runtime">
+                    <span id="mcore-version" class="app-version"></span>
+
+                    <span
+                        id="mcore-runtime-status"
+                        class="app-runtime__status"
+                        data-status="idle"
+                    >
+                        Idle
+                    </span>
+                </div>
             </div>
         </header>
 
+        <div class="app-body">
+            <aside class="app-sidebar">
+                <nav
+                    id="mcore-navigation"
+                    aria-label="Primary navigation"
+                ></nav>
+            </aside>
+
+            <main id="mcore-main" class="app-main">
+                <div class="app-content">
+                    <div
+                        id="mcore-view"
+                        class="app-view"
+                        tabindex="-1"
+                    ></div>
+                </div>
+            </main>
+        </div>
+
         <nav
-            id="mcore-navigation"
-            class="app-navigation"
-            aria-label="Application navigation"
+            id="mcore-bottom-navigation"
+            class="app-bottom-navigation"
+            aria-label="Primary navigation"
         ></nav>
-
-        <main class="app-main">
-            <div id="mcore-view" class="app-view">
-                <section class="startup-panel">
-                    <h2>MSystem-M-Core</h2>
-
-                    <p>
-                        Universal application framework initialized.
-                    </p>
-
-                    <p id="mcore-status" class="startup-status">
-                        Starting M-Core...
-                    </p>
-                </section>
-            </div>
-        </main>
 
         <div id="mcore-overlay-root"></div>
         <div id="mcore-notification-root"></div>
     </div>
 
     <script src="./js/core.js"></script>
+    <script src="./js/shell.js"></script>
 </body>
 </html>
