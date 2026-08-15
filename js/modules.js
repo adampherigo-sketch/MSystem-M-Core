@@ -47,6 +47,18 @@
         return storage.scope(storageScopeName);
     }
 
+    function getSettings() {
+        const settings = MCore.services.get("settings");
+
+        if (!settings) {
+            throw new Error(
+                "Module registry requires the settings service."
+            );
+        }
+
+        return settings;
+    }
+
     function publish(type, detail = null) {
         return getEvents().emit(
             type,
@@ -256,12 +268,15 @@
             name: name.trim(),
             version,
             description: description.trim(),
+
             dependencies: Object.freeze(
                 normalizedDependencies
             ),
+
             views: Object.freeze(
                 normalizeViews(views)
             ),
+
             enabledByDefault,
             initialize,
             dispose
@@ -296,11 +311,12 @@
 
             views: Object.freeze(
                 record.definition.views.map(
-                    view => Object.freeze({
-                        id: view.id,
-                        label: view.label,
-                        order: view.order
-                    })
+                    view =>
+                        Object.freeze({
+                            id: view.id,
+                            label: view.label,
+                            order: view.order
+                        })
                 )
             ),
 
@@ -448,11 +464,17 @@
     function createModuleContext(record) {
         const definition = record.definition;
         const events = getEvents();
+        const settings = getSettings();
 
         const moduleStorage =
             MCore.services
                 .get("storage")
                 .scope(`module.${definition.id}`);
+
+        const moduleSettings =
+            settings.namespace(
+                definition.id
+            );
 
         const serviceAccess = Object.freeze({
             get(name) {
@@ -488,6 +510,7 @@
             }),
 
             storage: moduleStorage,
+            settings: moduleSettings,
             services: serviceAccess,
             events: eventAccess
         });
@@ -617,10 +640,12 @@
         const record = {
             definition: normalized,
             enabled,
+
             status:
                 state.initialized && !enabled
                     ? "disabled"
                     : "registered",
+
             error: null,
             context: null
         };
@@ -682,7 +707,8 @@
             }
         }
 
-        const stateChanged = !record.enabled;
+        const stateChanged =
+            !record.enabled;
 
         record.enabled = true;
 
@@ -801,8 +827,11 @@
                         moduleId:
                             record.definition.id,
 
-                        label: view.label,
-                        order: view.order,
+                        label:
+                            view.label,
+
+                        order:
+                            view.order,
 
                         render() {
                             return view.render(
@@ -824,11 +853,15 @@
     }
 
     function getMetadata() {
-        const modules = [...records.values()];
+        const modules =
+            [...records.values()];
 
         return Object.freeze({
-            initialized: state.initialized,
-            registered: modules.length,
+            initialized:
+                state.initialized,
+
+            registered:
+                modules.length,
 
             enabled:
                 modules.filter(

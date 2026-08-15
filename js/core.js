@@ -3,20 +3,22 @@
 (() => {
     const config = Object.freeze({
         name: "MSystem-M-Core",
-        version: "0.6.0",
+        version: "0.7.0",
 
         requiredServices: Object.freeze([
             "events",
             "storage",
+            "settings",
             "modules",
             "shell"
         ]),
 
         requiredInitializers: Object.freeze([
             "storage",
+            "settings",
             "modules",
             "shell"
-        ])
+        ]),
     });
 
     const runtime = {
