@@ -3,14 +3,18 @@
 (() => {
     const config = Object.freeze({
         name: "MSystem-M-Core",
-        version: "0.4.0",
+        version: "0.5.0",
 
         requiredServices: Object.freeze([
-            "events"
+            "events",
+            "storage",
+            "modules",
+            "shell"
         ]),
 
         requiredInitializers: Object.freeze([
             "storage",
+            "modules",
             "shell"
         ])
     });
@@ -28,7 +32,7 @@
     let startPromise = null;
 
     function registerService(name, service) {
-        if (!name || typeof name !== "string") {
+        if (typeof name !== "string" || !name) {
             throw new TypeError(
                 "Service registration requires a valid name."
             );
@@ -66,7 +70,7 @@
             );
         }
 
-        if (!name || typeof name !== "string") {
+        if (typeof name !== "string" || !name) {
             throw new TypeError(
                 "Initializer registration requires a valid name."
             );
@@ -163,9 +167,7 @@
 
             publish(
                 "core:runtime:starting",
-                {
-                    version: config.version
-                }
+                { version: config.version }
             );
 
             for (const initializer of getOrderedInitializers()) {
