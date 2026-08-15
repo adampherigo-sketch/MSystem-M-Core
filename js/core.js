@@ -3,8 +3,9 @@
 (() => {
     const config = Object.freeze({
         name: "MSystem-M-Core",
-        version: "0.2.0",
+        version: "0.3.0",
         requiredInitializers: Object.freeze([
+            "storage",
             "shell"
         ])
     });
